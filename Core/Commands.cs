@@ -243,3 +243,30 @@ public sealed class CommandSet
     public bool BindsGlobal(KeyCombo combo) =>
         _commands.Any(command => command.Scope == CommandScope.Global && command.BindsCombo(combo));
 }
+
+/// <summary>The range a system-wide binding ships from: the one the OS
+/// leaves almost empty. Windows+Alt on Windows. Under the Mac convention
+/// Windows+Alt would be Control+Option, which is VoiceOver's own key, and
+/// Command+Option holds the Finder's search window and more, so there it
+/// is Shift+Command+Option.</summary>
+public static class SystemCombos
+{
+    public static KeyCombo Launcher(Key key, KeyboardConvention convention) =>
+        convention == KeyboardConvention.Mac
+            ? new KeyCombo(key, Ctrl: true, Alt: true, Shift: true)
+            : KeyCombo.WinAlt(key);
+
+    /// <summary>Marking an entry, or binding the command under the
+    /// palette's cursor: Ctrl+Space, which under the Mac convention is
+    /// Command+Space, Spotlight's, so there it is Control+Space.</summary>
+    public static KeyCombo Mark(KeyboardConvention convention) =>
+        convention == KeyboardConvention.Mac ? KeyCombo.WithWin(Key.Space) : KeyCombo.WithCtrl(Key.Space);
+
+    /// <summary>Quit Lightspeed: Ctrl+Shift+Q, which under the Mac
+    /// convention is Command+Shift+Q, macOS's Log Out, so there it is
+    /// Command+Option+Q.</summary>
+    public static KeyCombo Quit(KeyboardConvention convention) =>
+        convention == KeyboardConvention.Mac
+            ? new KeyCombo(Key.Char('q'), Ctrl: true, Alt: true, Shift: false)
+            : KeyCombo.CtrlShift(Key.Char('q'));
+}

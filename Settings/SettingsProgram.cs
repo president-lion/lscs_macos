@@ -65,7 +65,7 @@ public static partial class SettingsProgram
                     Installer(shell).Pump(shell);
                     watch?.Poll(shell);
                 }),
-                new Capability.DeclaresSettings(shell => new SettingDescriptor[]
+                new Capability.DeclaresSettings(shell => new SettingDescriptor?[]
                 {
                     IndexedFolders(subscriptions),
                     BufferSize(shell),
@@ -83,7 +83,9 @@ public static partial class SettingsProgram
                     SentToSwitch(shell),
                     ProgramDescriptionsSwitch(shell),
                     CloseHidesSwitch(shell),
-                    FileManagerSwitch(),
+                    // Folders open in Lightspeed through Windows' registry;
+                    // macOS has no such default to hand over.
+                    OperatingSystem.IsMacOS() ? null : FileManagerSwitch(),
                     QuickNotificationsSwitch(shell),
                     DoNotDisturbSwitch(shell),
                     SnoozeLength(shell),
@@ -92,7 +94,7 @@ public static partial class SettingsProgram
                     Server(shell),
                     InstallFolder(shell),
                     EmbeddingModelChoice(shell),
-                }),
+                }.OfType<SettingDescriptor>().ToList()),
             },
             Build = context => Build(
                 context,
@@ -294,8 +296,12 @@ public static partial class SettingsProgram
     /// there, and takes it away, as this flips.</summary>
     private static SettingDescriptor CloseHidesSwitch(Shell shell) =>
         new SettingDescriptor.Toggle(
-            "Alt+F4 hides Lightspeed in the system tray",
-            "Closing the window leaves Lightspeed running, with an icon in the system tray to open it again. The Quit Lightspeed command quits.",
+            OperatingSystem.IsMacOS()
+                ? "Closing the window hides Lightspeed in the menu bar"
+                : "Alt+F4 hides Lightspeed in the system tray",
+            OperatingSystem.IsMacOS()
+                ? "Closing the window leaves Lightspeed running, with an icon in the menu bar to open it again. The Quit Lightspeed command quits."
+                : "Closing the window leaves Lightspeed running, with an icon in the system tray to open it again. The Quit Lightspeed command quits.",
             Get: () => shell.Window.CloseHides,
             Set: on =>
             {
@@ -617,6 +623,15 @@ public static partial class SettingsProgram
             // loosely, and a long sentence turns up under every query.
             // Adding again is also how a changed set of programs is
             // brought up to date; the outcome line says what it did.
+            if (!OperatingSystem.IsMacOS())
+                AddWindowsMenuItems(app, shell, items);
+            items.Add(new ScreenItem(
+                "Indexing log", "What the index did and why.", () => PushLog(app, log)));
+            return items;
+        }
+
+        static void AddWindowsMenuItems(SruiApp app, Shell shell, List<ScreenItem> items)
+        {
             items.Add(new ScreenItem(
                 "Add Lightspeed to Windows menus",
                 "Put Lightspeed in Open With and the context menu.",
@@ -625,9 +640,6 @@ public static partial class SettingsProgram
                 "Remove Lightspeed from Windows menus",
                 "Take Lightspeed out of Open With and the context menu.",
                 () => app.Announce(UnregisterFromWindows())));
-            items.Add(new ScreenItem(
-                "Indexing log", "What the index did and why.", () => PushLog(app, log)));
-            return items;
         }
 
         // Bound rather than set, because setting a filter list's items

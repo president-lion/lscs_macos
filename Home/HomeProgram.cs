@@ -111,7 +111,7 @@ public static partial class HomeProgram
             Description = "Go home and search",
             Scope = CommandScope.Global,
             Binding = KeyCombo.CtrlShift(Key.Char('f')),
-            SystemBinding = KeyCombo.WinAlt(Key.Space),
+            SystemBinding = SystemCombos.Launcher(Key.Space, context.Hosted.App.KeyboardConvention),
             Execute = () =>
             {
                 hub.Reset();
@@ -139,7 +139,7 @@ public static partial class HomeProgram
             Category = "Navigation",
             Description = "Close every program and quit, even when closing the window hides it",
             Scope = CommandScope.Global,
-            Binding = KeyCombo.CtrlShift(Key.Char('q')),
+            Binding = SystemCombos.Quit(context.Hosted.App.KeyboardConvention),
             Execute = shell.Quit,
         });
         // Cancels any stream still out, which is what lets a worker
@@ -325,7 +325,7 @@ public static partial class HomeProgram
             Category = category,
             Description = "Go to the notifications, or open the first",
             Scope = CommandScope.Global,
-            SystemBinding = KeyCombo.WinAlt(Key.Char('n')),
+            SystemBinding = SystemCombos.Launcher(Key.Char('n'), context.Hosted.App.KeyboardConvention),
             Execute = () =>
             {
                 list.Refresh();

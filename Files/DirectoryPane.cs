@@ -869,7 +869,7 @@ public class DirectoryPane : ListBox<FileEntry>, ICommandOwner
             Name = "Mark",
             Category = "Selection",
             Description = "Mark or unmark the selected entry",
-            Binding = KeyCombo.WithCtrl(Key.Space),
+            Binding = SystemCombos.Mark(App.KeyboardConvention),
             Execute = ToggleMark,
         });
         Commands.Add(new Command

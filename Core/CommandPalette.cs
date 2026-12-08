@@ -81,7 +81,7 @@ public static partial class CommandPalette
                 Post(() => ItemActivated?.Invoke(activated));
                 return true;
             }
-            if (input.Is(KeyCombo.WithCtrl(Key.Space)) && SelectedItem is { } selected)
+            if (input.Is(SystemCombos.Mark(App.KeyboardConvention)) && SelectedItem is { } selected)
             {
                 Post(() => BindRequested?.Invoke(selected));
                 return true;
@@ -90,7 +90,7 @@ public static partial class CommandPalette
         }
 
         public override bool ReservesKey(KeyCombo combo) =>
-            combo == KeyCombo.WithCtrl(Key.Space) || base.ReservesKey(combo);
+            combo == SystemCombos.Mark(App.KeyboardConvention) || base.ReservesKey(combo);
     }
 
     public static void Push(Shell shell)

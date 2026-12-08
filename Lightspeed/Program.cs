@@ -25,7 +25,7 @@ try
     if (instance is null)
     {
         if (busy is not null)
-            _ = Native.MessageBoxW(0, busy, "Lightspeed", Native.MB_ICONERROR);
+            Native.ShowError(busy);
         return busy is null ? 0 : 1;
     }
 
@@ -178,7 +178,7 @@ catch (Exception e)
     {
         line += " " + e;
     }
-    _ = Native.MessageBoxW(0, line, "Lightspeed", Native.MB_ICONERROR);
+    Native.ShowError(line);
     return 1;
 }
 return 0;
@@ -203,10 +203,37 @@ static IReadOnlyList<string> WatchedFolders(SettingsService settings)
 
 /// <summary>The crash reporter's one import. Everything else the shell
 /// shows goes through SRUI; this box exists for when SRUI never came
-/// up.</summary>
+/// up. On macOS the box is an AppleScript alert, which VoiceOver reads
+/// as it reads any other.</summary>
 internal static partial class Native
 {
     internal const uint MB_ICONERROR = 0x10;
+
+    internal static void ShowError(string text)
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            _ = MessageBoxW(0, text, "Lightspeed", MB_ICONERROR);
+            return;
+        }
+        try
+        {
+            var info = new System.Diagnostics.ProcessStartInfo("/usr/bin/osascript") { UseShellExecute = false };
+            foreach (var argument in new[]
+            {
+                "-e", "on run argv",
+                "-e", "display alert \"Lightspeed\" message (item 1 of argv) as critical",
+                "-e", "end run",
+                text,
+            })
+                info.ArgumentList.Add(argument);
+            System.Diagnostics.Process.Start(info)?.WaitForExit();
+        }
+        catch
+        {
+            // Nowhere left to say it.
+        }
+    }
 
     [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16)]
     internal static partial int MessageBoxW(nint hwnd, string text, string caption, uint type);
