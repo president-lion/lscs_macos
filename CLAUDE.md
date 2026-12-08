@@ -1834,3 +1834,50 @@ ask the registry and still open File Explorer. A default another file
 manager set is remembered and put back when the toggle goes off, and
 the menus' Add and Remove leave all of this alone. As with the menus,
 the command holds the executable's path.
+
+# 9. macOS
+
+Lightspeed builds and runs on macOS too (this fork, December 2026),
+on SRUI's Mac half. Windows stays the reference; nothing here changes
+what a Windows build does.
+
+- **The runtime identifier** is `LightspeedRid` in
+  `Directory.Build.props`, picked from the building machine
+  (`win-x64`, `osx-arm64`, `osx-x64`); `Lightspeed.csproj` copies the
+  `.dll` natives or the `.dylib` ones to match.
+- **Signing.** `Pack keygen` on a Mac writes a PKCS#8 PEM to
+  `~/Library/Application Support/CalmComputers/Lightspeed/signing/`,
+  0600 in a 0700 folder. Not the Keychain: an item there asks before any
+  binary but its creator reads it, and the dotnet host that runs a
+  build is never the creator, so a build hangs on a dialog.
+- **The pipe** of `SingleInstance` is a Unix socket, whose path has a
+  104-byte limit, so its name is a hash under the temporary folder.
+- **Files** (`Files/MacInterop.cs`, `Files/MacFileOpener.cs`): Launch
+  Services for the handlers of a type and the applications, UTType for
+  a type's name, NSFileManager for the Trash, `open` to launch. An
+  `.app` folder is a program (`Executables.IsAppBundle`): routed to
+  run, listed by the Start menu search from the Applications folders,
+  and run by Explorer on Enter (`DirectoryPane.BundlesAreFiles`).
+- **rclone** comes from the Mac zip; its config password is in the
+  login Keychain (`Core/MacKeychain.cs`) rather than DPAPI.
+- **The Terminal** (`Terminal/UnixPseudoConsole.cs`) is a pty with the
+  login shell behind it, started through `/usr/bin/script -q
+  /dev/null` so the shell gets a controlling terminal (posix_spawn's
+  setsid runs after its file actions, too late to acquire one).
+  script(1) flushes input when it enters raw mode, so the first write
+  waits for that (`WaitUntilRelaying`). Terminal.app's session
+  variables are left out of the environment, or zsh restores that
+  terminal's session.
+- **Keys.** Under the Mac convention (SRUI: Ctrl is Command, Win is
+  Control) a default that lands on a key macOS or VoiceOver keeps moves
+  (`SystemCombos` in `Core/Commands.cs`): system-wide bindings are
+  Shift+Command+Option (Control+Option is VoiceOver's), Quit is
+  Command+Option+Q, Mark is Control+Space. The Terminal's control
+  letters and the console pane's are the Control key's.
+- **Startup errors** are an AppleScript alert. Settings leaves out the
+  Windows menus and folder-handler entries.
+- **Tests** run on both. A test path is written the Windows way and
+  passed through `TestPaths.Native`, which turns `C:\x` into `/C/x`
+  elsewhere; tests of drive letters and Windows file locking run on
+  Windows alone; `MacFileOpenerTests` and the Terminal's real-shell
+  tests run on the Mac.

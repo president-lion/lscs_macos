@@ -6,7 +6,7 @@ It is built on [SRUI](https://github.com/CalmComputers/SRUI), which provides the
 
 ## 1. What you need
 
-* Windows on x64. Lightspeed does not run on other platforms yet.
+* Windows on x64, or macOS on Apple silicon or Intel (section 5).
 * The .NET 10 SDK.
 * A screen reader. Speech goes to whichever is running, or to Windows' own voices.
 * To build SRUI's native libraries: Visual Studio 2022 Build Tools with the C++ tools and clang-cl, a Windows 10 or 11 SDK, and cmake and ninja. The script looks for cmake and ninja in an MSYS2 clang64 installation (`C:\msys64\clang64\bin`); the comment at the top of `native/build-native.ps1` lists the environment variables that point it elsewhere.
@@ -46,10 +46,19 @@ Build the solution first: building the `Lightspeed` project alone fails on a fre
 
 `dotnet test Lightspeed.slnx` runs the tests, which need no window and no native libraries. `dotnet publish Lightspeed` makes a self-contained `Lightspeed.exe` and a signed package of each program.
 
-## 5. Writing a program
+## 5. On macOS
+
+Everything above holds, with these differences:
+
+* SRUI's native libraries are built with `./native/build-native.sh` (Xcode's command line tools, cmake, ninja). The build picks `osx-arm64` or `osx-x64` for the machine it runs on.
+* `keygen` writes the private key to `~/Library/Application Support/CalmComputers/Lightspeed/signing/<name>.pem`, readable by you alone, rather than to key storage: macOS asks before any program but the one that made a Keychain item reads it, and a build cannot answer.
+* VoiceOver speaks. Keys follow the Mac: a binding written Ctrl+S is Command+S, and the Terminal's Control letters are the Control key. The system-wide keys are Shift+Command+Option rather than Windows+Alt, since Control+Option is VoiceOver's; Quit Lightspeed is Command+Option+Q.
+* The Terminal runs your login shell through `script(1)`, the Start menu search lists the Applications folders, and files open through Launch Services. The Windows menus and folder-handler settings are not offered.
+
+## 6. Writing a program
 
 `dotnet new install ./templates/lightspeed-program`, then `dotnet new lightspeed-program -n Timer --description "Countdowns and alarms"`. The project guide, `CLAUDE.md`, is the full description of the shell and the program contract; section 2 covers building and publishing.
 
-## 6. Licence and contributing
+## 7. Licence and contributing
 
 GPL-3.0-only; see `LICENSE`. A program runs in the shell's process, so every Lightspeed program is GPL-3.0-only too. Issues are welcome and pull requests are not accepted; see `CONTRIBUTING.md`.
