@@ -23,9 +23,10 @@
        cannot see a code path only a loaded assembly reaches - so it
        stays off even though it is off by default.
 
-       win-x64 is pinned because SRUI is published for that target alone
-       and warns (SRUI0001) on any other. `dotnet publish Lightspeed`
-       therefore needs no arguments to be correct.
+       The runtime is the build machine's own (LightspeedRid,
+       Directory.Build.props): win-x64 on Windows, osx-arm64 or osx-x64
+       on a Mac, the targets SRUI stages native binaries for. `dotnet
+       publish Lightspeed` therefore needs no arguments to be correct.
 
        Single-file: the runtime and every managed assembly travel inside
        Lightspeed.exe, statically linked, nothing extracted at run time.
@@ -37,7 +38,7 @@
        keep their lines without a .pdb beside the exe, and the
        reference documentation files stay out, being IDE reading. -->
   <PropertyGroup>
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier>$(LightspeedRid)</RuntimeIdentifier>
     <!-- Release only: SelfContained applies to build as well as publish,
          and a Debug build has no use for a 104MB copy of the runtime
          beside it. -->
@@ -105,11 +106,18 @@
   <PropertyGroup>
     <SruiNativeDir>..\..\srui\native\out\</SruiNativeDir>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
     <None Include="$(SruiNativeDir)prism.dll" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(SruiNativeDir)SDL3.dll" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(SruiNativeDir)cosmos.dll" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(SruiNativeDir)phonon.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- macOS: native/build-native.sh's universal dylibs. -->
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <None Include="$(SruiNativeDir)libprism.dylib" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(SruiNativeDir)libSDL3.dylib" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(SruiNativeDir)libcosmos.dylib" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(SruiNativeDir)libphonon.dylib" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

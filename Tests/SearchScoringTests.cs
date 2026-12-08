@@ -1,3 +1,4 @@
+using Lightspeed.Testing;
 using Lightspeed.Core;
 using Srui.Core;
 using Xunit;
@@ -32,7 +33,7 @@ public sealed class SearchScoringTests
         // "c": the recent root C:\ begins with it; Wick merely contains
         // it. The program bonus must not decide that.
         var recency = new RecencyService(() => 1);
-        recency.Touch(@"C:\", true);
+        recency.Touch(TestPaths.Native(@"C:\"), true);
         var wick = new ProgramDefinition { Name = "Wick", Build = _ => { } };
         using var session = new SearchSession(new ISearchProvider[]
         {
@@ -41,11 +42,11 @@ public sealed class SearchScoringTests
         });
 
         session.SetQuery("c");
-        Assert.Equal(new[] { @"C:\", "Wick" }, session.Results.Select(r => r.Title));
+        Assert.Equal(new[] { TestPaths.Native(@"C:\"), "Wick" }, session.Results.Select(r => r.Title));
 
         // Matched equally well, the folder just used comes first: a
         // program's bonus sits inside the range recency covers.
-        recency.Touch(@"C:\work", true);
+        recency.Touch(TestPaths.Native(@"C:\work"), true);
         session.SetQuery("w");
         Assert.Equal(new[] { "work", "Wick" }, session.Results.Select(r => r.Title));
     }
@@ -77,7 +78,7 @@ public sealed class SearchScoringTests
         // file is ahead of a program never started; a few launches in,
         // the program is ahead of the file.
         var recency = new RecencyService(() => 1);
-        recency.Touch(@"C:\work.txt", false);
+        recency.Touch(TestPaths.Native(@"C:\work.txt"), false);
         var wick = new ProgramDefinition { Name = "Wick", Build = _ => { } };
         using var session = new SearchSession(new ISearchProvider[]
         {

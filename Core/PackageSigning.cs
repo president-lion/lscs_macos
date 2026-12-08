@@ -151,6 +151,8 @@ public sealed class PackageTrust
         "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEpkVKAL+rmLrXaE+l0UVzAwrOt5vuQ4iSzSj+jouej1pfWMs9nYpZSponP3xD3lV2BWppojQatnQw2J3m2JJLNw==",
         // 21cf4e9dbb325664, laptop key
         "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEMTXHKscvRKgEyaeHWWtelNRnr/gfsJDYQeqAsKoeqbCyry0gnOvNQc0xtDLNryG11O7oZ80xkHBil4Qv2ojtgQ==",
+        // 9b02431d8c373db9, president-lion's Mac (this fork's builds)
+        "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEC6uCUo6+ZgOcJiCF2BESOR8t/hA5uw9PwqE8vlxNxWqDpTkiWrD59UUN+3Bik5OUnbl3ZYkB1joDMEhmgrw49A==",
 };
 
     /// <summary>The shell's trust: CalmComputers' keys.</summary>

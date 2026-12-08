@@ -1,3 +1,4 @@
+using Lightspeed.Testing;
 using Lightspeed.Core;
 using Xunit;
 
@@ -19,35 +20,35 @@ public sealed class LearnedChoicesTests
     public void LearnsAndRecallsByNormalizedQuery()
     {
         var learned = NewChoices();
-        learned.Learn("  My   NOTES ", PathResult(@"C:\notes.txt"));
+        learned.Learn("  My   NOTES ", PathResult(TestPaths.Native(@"C:\notes.txt")));
 
         var picks = learned.For("my notes");
-        Assert.Equal(SearchKeys.ForPath(@"C:\notes.txt"), Assert.Single(picks).Key);
+        Assert.Equal(SearchKeys.ForPath(TestPaths.Native(@"C:\notes.txt")), Assert.Single(picks).Key);
     }
 
     [Fact]
     public void RepeatPicksCountUpAndOrderFirst()
     {
         var learned = NewChoices();
-        learned.Learn("n", PathResult(@"C:\a.txt"));
-        learned.Learn("n", PathResult(@"C:\b.txt"));
-        learned.Learn("n", PathResult(@"C:\b.txt"));
+        learned.Learn("n", PathResult(TestPaths.Native(@"C:\a.txt")));
+        learned.Learn("n", PathResult(TestPaths.Native(@"C:\b.txt")));
+        learned.Learn("n", PathResult(TestPaths.Native(@"C:\b.txt")));
 
         var picks = learned.For("n");
         Assert.Equal(2, picks[0].Count);
-        Assert.Equal(SearchKeys.ForPath(@"C:\b.txt"), picks[0].Key);
+        Assert.Equal(SearchKeys.ForPath(TestPaths.Native(@"C:\b.txt")), picks[0].Key);
     }
 
     [Fact]
     public void ADifferentCasingOfTheSamePathIsTheSamePickAndTakesItsSpelling()
     {
         var learned = NewChoices();
-        learned.Learn("n", PathResult(@"c:\notes.txt"));
-        learned.Learn("n", PathResult(@"C:\Notes.txt"));
+        learned.Learn("n", PathResult(TestPaths.Native(@"c:\notes.txt")));
+        learned.Learn("n", PathResult(TestPaths.Native(@"C:\Notes.txt")));
 
         var pick = Assert.Single(learned.For("n"));
         Assert.Equal(2, pick.Count);
-        Assert.Equal(SearchKeys.ForPath(@"C:\Notes.txt"), pick.Key);
+        Assert.Equal(SearchKeys.ForPath(TestPaths.Native(@"C:\Notes.txt")), pick.Key);
         Assert.Equal("Notes.txt", pick.Title);
     }
 
@@ -55,7 +56,7 @@ public sealed class LearnedChoicesTests
     public void UnusedEntriesExpire()
     {
         var learned = NewChoices();
-        learned.Learn("n", PathResult(@"C:\a.txt"));
+        learned.Learn("n", PathResult(TestPaths.Native(@"C:\a.txt")));
         _today += LearnedChoices.ExpiryDays + 1;
         Assert.Empty(learned.For("n"));
     }
@@ -65,7 +66,7 @@ public sealed class LearnedChoicesTests
     {
         var learned = NewChoices();
         for (var i = 0; i < LearnedChoices.MaxPerQuery + 3; i++)
-            learned.Learn("n", PathResult($@"C:\{i}.txt"));
+            learned.Learn("n", PathResult(TestPaths.Native($@"C:\{i}.txt")));
         Assert.Equal(LearnedChoices.MaxPerQuery, learned.For("n").Count);
     }
 
@@ -81,7 +82,7 @@ public sealed class LearnedChoicesTests
     public void EmptyQueriesLearnNothing()
     {
         var learned = NewChoices();
-        learned.Learn("   ", PathResult(@"C:\a.txt"));
+        learned.Learn("   ", PathResult(TestPaths.Native(@"C:\a.txt")));
         Assert.Empty(learned.For(""));
     }
 
@@ -94,7 +95,7 @@ public sealed class LearnedChoicesTests
         settings.Entries.Add(new LearnedEntry
         {
             Query = "stale",
-            Key = SearchKeys.ForPath(@"C:\old.txt"),
+            Key = SearchKeys.ForPath(TestPaths.Native(@"C:\old.txt")),
             Title = "old.txt",
             Category = "file",
             Count = 5,

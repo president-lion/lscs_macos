@@ -89,13 +89,27 @@ public sealed class NullFileOpener : IFileOpener
 /// <summary>Extensions whose content is the program: activating one
 /// runs it rather than opening it in something. PowerShell scripts are
 /// deliberately absent - stock Windows does not run them on
-/// activation, and neither do we.</summary>
+/// activation, and neither do we. On macOS a .command file runs too,
+/// as it does from the Finder, and an application is a folder whose
+/// name ends .app (<see cref="IsAppBundle"/>); the Windows kinds stay,
+/// so a Windows program found there says it could not run rather than
+/// being opened as a document.</summary>
 public static class Executables
 {
-    private static readonly string[] Extensions = { "exe", "com", "bat", "cmd", "msi" };
+    private static readonly string[] Extensions =
+        OperatingSystem.IsMacOS()
+            ? new[] { "exe", "com", "bat", "cmd", "msi", "command" }
+            : new[] { "exe", "com", "bat", "cmd", "msi" };
 
     public static bool IsExecutableExtension(string extension) =>
         Extensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether a folder is a macOS application, which the
+    /// Finder runs rather than opens. Never on Windows.</summary>
+    public static bool IsAppBundle(string path, bool isDirectory) =>
+        isDirectory && OperatingSystem.IsMacOS()
+        && Path.GetExtension(Path.TrimEndingDirectorySeparator(path))
+            .Equals(".app", StringComparison.OrdinalIgnoreCase);
 
     public static bool IsExecutablePath(string path) =>
         IsExecutableExtension(ExtensionOf(path));
@@ -144,6 +158,8 @@ public sealed class FileRouter
                 && RouteFor(forFolder) is OpenRoute.Internal(var chosen)
                 && _programs.Any(p => p.Name == chosen && p.CanOpenFolder(path)))
                 return new OpenRoute.Internal(chosen);
+            if (Executables.IsAppBundle(path, isDirectory))
+                return new OpenRoute.RunExecutable();
             // Highest declared priority wins; OrderByDescending is
             // stable, so ties keep registration order.
             var opener = _programs

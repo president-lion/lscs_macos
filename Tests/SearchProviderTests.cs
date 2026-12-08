@@ -1,3 +1,4 @@
+using Lightspeed.Testing;
 using Lightspeed.Core;
 using Srui.Core;
 using Xunit;
@@ -66,7 +67,7 @@ public sealed class SearchProviderTests
     {
         var provider = new StartMenuProvider(StartMenu(
             new StartMenuEntry("PuTTY", "SimonTatham.PuTTY"),
-            new StartMenuEntry("PuTTY Manual", @"C:\PuTTY\putty.chm"),
+            new StartMenuEntry("PuTTY Manual", TestPaths.Native(@"C:\PuTTY\putty.chm")),
             new StartMenuEntry("Zoom", "zoom.us.Zoom")));
 
         var results = provider.Search("putty").OrderByDescending(r => r.Score).ToList();
@@ -75,7 +76,7 @@ public sealed class SearchProviderTests
         Assert.Equal("external program", results[0].Category);
         Assert.Equal(new SearchAction.LaunchApp("SimonTatham.PuTTY"), results[0].Action);
         Assert.Equal("start menu various", results[1].Category);
-        Assert.Equal(new SearchAction.LaunchApp(@"C:\PuTTY\putty.chm"), results[1].Action);
+        Assert.Equal(new SearchAction.LaunchApp(TestPaths.Native(@"C:\PuTTY\putty.chm")), results[1].Action);
     }
 
     [Fact]
@@ -135,9 +136,9 @@ public sealed class SearchProviderTests
     public void RecentsMatchByDisplayNameNewestFirst()
     {
         var recency = new RecencyService(() => 1);
-        recency.Touch(@"C:\old.txt", false);
-        recency.Touch(@"C:\docs", true);
-        recency.Touch(@"C:\new.txt", false);
+        recency.Touch(TestPaths.Native(@"C:\old.txt"), false);
+        recency.Touch(TestPaths.Native(@"C:\docs"), true);
+        recency.Touch(TestPaths.Native(@"C:\new.txt"), false);
         var provider = new RecentProvider(recency);
 
         var results = provider.Search("txt").ToList();
@@ -151,9 +152,9 @@ public sealed class SearchProviderTests
     public void FrequentsScoreByFrecency()
     {
         var recency = new RecencyService(() => 1);
-        recency.Touch(@"C:\a.txt", false);
-        recency.Touch(@"C:\a.txt", false);
-        recency.Touch(@"C:\b.txt", false);
+        recency.Touch(TestPaths.Native(@"C:\a.txt"), false);
+        recency.Touch(TestPaths.Native(@"C:\a.txt"), false);
+        recency.Touch(TestPaths.Native(@"C:\b.txt"), false);
         var provider = new FrequentProvider(recency);
 
         var results = provider.Search("txt").ToList();
@@ -183,15 +184,15 @@ public sealed class SearchProviderTests
     {
         var learned = new LearnedChoices(() => 1);
         learned.Learn("ev", new SearchResult(
-            SearchKeys.ForPath(@"C:\Music\Everything [Live].opus"),
+            SearchKeys.ForPath(TestPaths.Native(@"C:\Music\Everything [Live].opus")),
             "Everything [Live].opus", "recent file", 1,
-            new SearchAction.OpenPath(@"C:\Music\Everything [Live].opus")));
+            new SearchAction.OpenPath(TestPaths.Native(@"C:\Music\Everything [Live].opus"))));
         var provider = new LearnedProvider(
             learned, Array.Empty<ProgramDefinition>(), pathExists: _ => true);
 
         var result = Assert.Single(provider.Search("ev"));
         Assert.Equal(
-            new SearchAction.OpenPath(@"C:\Music\Everything [Live].opus"),
+            new SearchAction.OpenPath(TestPaths.Native(@"C:\Music\Everything [Live].opus")),
             result.Action);
     }
 
@@ -200,8 +201,8 @@ public sealed class SearchProviderTests
     {
         var learned = new LearnedChoices(() => 1);
         learned.Learn("n", new SearchResult(
-            SearchKeys.ForPath(@"C:\gone.txt"), "gone.txt", "recent file", 1,
-            new SearchAction.OpenPath(@"C:\gone.txt")));
+            SearchKeys.ForPath(TestPaths.Native(@"C:\gone.txt")), "gone.txt", "recent file", 1,
+            new SearchAction.OpenPath(TestPaths.Native(@"C:\gone.txt"))));
         var provider = new LearnedProvider(
             learned, Array.Empty<ProgramDefinition>(), pathExists: _ => false);
 

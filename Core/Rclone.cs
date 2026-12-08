@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
@@ -58,14 +59,29 @@ public sealed record RcloneQuestion(string State, RcloneOption Option, bool Excl
 /// with a user and password for the session, started on the first
 /// remote operation and stopped at dispose. The config file lives in
 /// the profile, encrypted by rclone with a password Lightspeed
-/// generates once and keeps beside it protected by DPAPI, so nothing
+/// generates once and keeps beside it protected by DPAPI (on macOS, in
+/// the login keychain), so nothing
 /// is readable at rest and the user never sees a config password.
 /// Every call here may block and throws <see cref="DriveException"/>
 /// with rclone's own message.
 /// </summary>
 public sealed class RcloneHost : IDisposable
 {
-    public const string DownloadUrl = "https://downloads.rclone.org/rclone-current-windows-amd64.zip";
+    /// <summary>The current release for this platform: Windows on
+    /// x64, or macOS on the Mac's own processor.</summary>
+    public static readonly string DownloadUrl = !OperatingSystem.IsMacOS()
+        ? "https://downloads.rclone.org/rclone-current-windows-amd64.zip"
+        : RuntimeInformation.OSArchitecture == Architecture.Arm64
+            ? "https://downloads.rclone.org/rclone-current-osx-arm64.zip"
+            : "https://downloads.rclone.org/rclone-current-osx-amd64.zip";
+
+    /// <summary>The program's file name: rclone.exe on Windows.</summary>
+    private static readonly string FileName = OperatingSystem.IsWindows() ? "rclone.exe" : "rclone";
+
+    /// <summary>Where else an rclone may be on a Mac: a program started
+    /// from the Finder has none of the shell's PATH, and Homebrew puts
+    /// one in its own folder.</summary>
+    private static readonly string[] MacFolders = { "/opt/homebrew/bin", "/usr/local/bin" };
 
     private readonly object _lock = new();
     private readonly string? _executable;
@@ -92,8 +108,14 @@ public sealed class RcloneHost : IDisposable
         {
             if (_executable is not null)
                 return _executable;
-            var installed = Path.Combine(InstallDirectory, "rclone.exe");
-            return File.Exists(installed) ? installed : "rclone";
+            var installed = Path.Combine(InstallDirectory, FileName);
+            if (File.Exists(installed))
+                return installed;
+            if (OperatingSystem.IsMacOS())
+                foreach (var folder in MacFolders)
+                    if (File.Exists(Path.Combine(folder, FileName)))
+                        return Path.Combine(folder, FileName);
+            return "rclone";
         }
     }
 
@@ -108,7 +130,7 @@ public sealed class RcloneHost : IDisposable
                 return File.Exists(exe);
             var path = Environment.GetEnvironmentVariable("PATH") ?? "";
             foreach (var dir in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
-                if (File.Exists(Path.Combine(dir, exe + ".exe")))
+                if (File.Exists(Path.Combine(dir, OperatingSystem.IsWindows() ? exe + ".exe" : exe)))
                     return true;
             return false;
         }
@@ -117,10 +139,12 @@ public sealed class RcloneHost : IDisposable
     public string ConfigPath => Path.Combine(ProfileDirectory, "rclone.conf");
     private string PasswordPath => Path.Combine(ProfileDirectory, "rclone.pass");
 
+    private const string KeychainService = "CalmComputers.Lightspeed rclone config";
+
     public bool IsRunning => _process is { HasExited: false };
 
     /// <summary>Fetch the current rclone release into the profile:
-    /// the zip to a .part file, then rclone.exe out of it. Blocks;
+    /// the zip to a .part file, then the program out of it. Blocks;
     /// meant for <see cref="DriveTransfers.Background"/>.</summary>
     public void Download(IProgress<long>? progress, CancellationToken cancellation)
     {
@@ -151,10 +175,15 @@ public sealed class RcloneHost : IDisposable
             File.Move(part, zip, overwrite: true);
             using var archive = ZipFile.OpenRead(zip);
             var entry = archive.Entries.FirstOrDefault(e =>
-                string.Equals(e.Name, "rclone.exe", StringComparison.OrdinalIgnoreCase))
-                ?? throw new DriveException("The download had no rclone.exe in it");
+                string.Equals(e.Name, FileName, StringComparison.OrdinalIgnoreCase))
+                ?? throw new DriveException($"The download had no {FileName} in it");
             Stop();
-            entry.ExtractToFile(Path.Combine(InstallDirectory, "rclone.exe"), overwrite: true);
+            var target = Path.Combine(InstallDirectory, FileName);
+            entry.ExtractToFile(target, overwrite: true);
+            if (!OperatingSystem.IsWindows())
+                File.SetUnixFileMode(target, UnixFileMode.UserRead | UnixFileMode.UserWrite
+                    | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute
+                    | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
         }
         catch (HttpRequestException e)
         {
@@ -284,11 +313,21 @@ public sealed class RcloneHost : IDisposable
     }
 
     /// <summary>The config password: generated once and kept beside
-    /// the config, protected for this Windows user.</summary>
+    /// the config, protected for this Windows user; on macOS, kept in
+    /// the user's login keychain under the profile's folder
+    /// (<see cref="MacKeychain"/>).</summary>
     private string ConfigPassword()
     {
-        // DPAPI is Windows', and so is Lightspeed; the check is what
-        // tells the platform analyzer so.
+        if (OperatingSystem.IsMacOS())
+        {
+            if (MacKeychain.Find(KeychainService, ProfileDirectory) is { } kept)
+                return Encoding.UTF8.GetString(kept);
+            var fresh = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+            MacKeychain.Add(KeychainService, ProfileDirectory, Encoding.UTF8.GetBytes(fresh));
+            return fresh;
+        }
+        // DPAPI is Windows'; the check is what tells the platform
+        // analyzer so.
         if (!OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException("the rclone config password needs Windows data protection");
         if (File.Exists(PasswordPath))

@@ -34,8 +34,10 @@ public sealed class IndexSandbox : IDisposable
     /// <summary>The index over <see cref="Root"/>, started and ready.</summary>
     public FileIndexService Index => _index ??= Start();
 
-    /// <summary>The full path of something under the root.</summary>
-    public string Path(string relative) => System.IO.Path.Combine(Root, relative);
+    /// <summary>The full path of something under the root; a relative
+    /// path written with backslashes is read as this platform's
+    /// (<see cref="TestPaths"/>).</summary>
+    public string Path(string relative) => System.IO.Path.Combine(Root, TestPaths.Native(relative));
 
     /// <summary>Write a text file under the root, creating folders on
     /// the way. Returns its full path.</summary>

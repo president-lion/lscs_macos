@@ -1,3 +1,4 @@
+using Lightspeed.Testing;
 using Lightspeed.Core;
 using Lightspeed.Files;
 using Srui;
@@ -37,7 +38,7 @@ public sealed class OpenWithDialogTests
         public IReadOnlyList<ShellHandler> EnumerateHandlers(string extension) =>
             new[]
             {
-                new ShellHandler("Notepad", @"C:\notepad.exe"),
+                new ShellHandler("Notepad", TestPaths.Native(@"C:\notepad.exe")),
                 new ShellHandler("Photos", "AppX-photos-registration", IsApplication: true),
             };
 
@@ -69,7 +70,7 @@ public sealed class OpenWithDialogTests
         var hosted = ui.Spawn("Editor")!;
         ui.Drain();
 
-        OpenWithDialog.Push(hosted.App, ui.Shell, @"C:\notes.txt", isDirectory: false);
+        OpenWithDialog.Push(hosted.App, ui.Shell, TestPaths.Native(@"C:\notes.txt"), isDirectory: false);
         ui.Expect("list Editor, internal 1 of 4");
 
         ui.Input(InputKind.SpeakFocus);
@@ -89,12 +90,12 @@ public sealed class OpenWithDialogTests
         using var _ui = ui;
         var hosted = ui.Spawn("Editor")!;
 
-        OpenWithDialog.Push(hosted.App, ui.Shell, @"C:\Notes.txt", isDirectory: false);
+        OpenWithDialog.Push(hosted.App, ui.Shell, TestPaths.Native(@"C:\Notes.txt"), isDirectory: false);
         Assert.Empty(ui.Shell.Recency.RecentPaths);
         ui.Press("enter"); // Editor, internal
 
         var recent = Assert.Single(ui.Shell.Recency.RecentPaths);
-        Assert.Equal(@"C:\Notes.txt", recent.Path);
+        Assert.Equal(TestPaths.Native(@"C:\Notes.txt"), recent.Path);
         Assert.False(recent.IsDirectory);
     }
 
@@ -107,7 +108,7 @@ public sealed class OpenWithDialogTests
         var hosted = ui.Spawn("Editor")!;
         ui.Drain();
 
-        OpenWithDialog.Push(hosted.App, ui.Shell, @"C:\notes.txt", isDirectory: false);
+        OpenWithDialog.Push(hosted.App, ui.Shell, TestPaths.Native(@"C:\notes.txt"), isDirectory: false);
         ui.Expect("list Editor, internal 1 of 4");
         ui.Press("down"); // Editor, internal -> Notepad
         ui.Input(InputKind.SpeakFocus);
@@ -127,11 +128,11 @@ public sealed class OpenWithDialogTests
         using var _ui = ui;
         var hosted = ui.Spawn("Editor")!;
 
-        OpenWithDialog.Push(hosted.App, ui.Shell, @"C:\notes.txt", isDirectory: false);
+        OpenWithDialog.Push(hosted.App, ui.Shell, TestPaths.Native(@"C:\notes.txt"), isDirectory: false);
         ui.Press("down"); // Editor, internal -> Notepad
         ui.Press("enter");
 
-        Assert.Equal(new[] { @"exe:C:\notepad.exe:C:\notes.txt" }, opener.Calls);
+        Assert.Equal(new[] { TestPaths.Native(@"exe:C:\notepad.exe:C:\notes.txt") }, opener.Calls);
     }
 
     [Fact]
@@ -141,7 +142,7 @@ public sealed class OpenWithDialogTests
         using var _ui = ui;
         var hosted = ui.Spawn("Editor")!;
 
-        OpenWithDialog.Push(hosted.App, ui.Shell, @"C:\notes.txt", isDirectory: false);
+        OpenWithDialog.Push(hosted.App, ui.Shell, TestPaths.Native(@"C:\notes.txt"), isDirectory: false);
         ui.Press("down"); // Editor, internal -> Notepad
         ui.Press("down"); // -> Photos (store app)
         ui.Input(InputKind.SpeakFocus);
@@ -149,7 +150,7 @@ public sealed class OpenWithDialogTests
         ui.Press("enter");
 
         Assert.Equal(
-            new[] { @"handler:AppX-photos-registration:C:\notes.txt" }, opener.Calls);
+            new[] { TestPaths.Native(@"handler:AppX-photos-registration:C:\notes.txt") }, opener.Calls);
     }
 
     [Fact]
@@ -159,7 +160,7 @@ public sealed class OpenWithDialogTests
         using var _ui = ui;
         var hosted = ui.Spawn("Editor")!;
 
-        OpenWithDialog.Push(hosted.App, ui.Shell, @"C:\notes.txt", isDirectory: false);
+        OpenWithDialog.Push(hosted.App, ui.Shell, TestPaths.Native(@"C:\notes.txt"), isDirectory: false);
         ui.Press("down");
         ui.Press("down"); // Photos
         ui.Press("tab"); // this-file checkbox
@@ -176,9 +177,9 @@ public sealed class OpenWithDialogTests
         // The override now routes future opens straight to the store
         // app - no chooser.
         opener.Calls.Clear();
-        ui.Shell.OpenPath(@"C:\notes.txt", isDirectory: false);
+        ui.Shell.OpenPath(TestPaths.Native(@"C:\notes.txt"), isDirectory: false);
         Assert.Equal(
-            new[] { @"handler:AppX-photos-registration:C:\notes.txt" }, opener.Calls);
+            new[] { TestPaths.Native(@"handler:AppX-photos-registration:C:\notes.txt") }, opener.Calls);
     }
 
     [Fact]
@@ -188,7 +189,7 @@ public sealed class OpenWithDialogTests
         using var _ui = ui;
         var hosted = ui.Spawn("Editor")!;
 
-        OpenWithDialog.Push(hosted.App, ui.Shell, @"C:\notes.txt", isDirectory: false);
+        OpenWithDialog.Push(hosted.App, ui.Shell, TestPaths.Native(@"C:\notes.txt"), isDirectory: false);
         ui.Press("down"); // Notepad
         // Tab past the this-file checkbox to the extension one, tick
         // it with Space, come back, pick.
@@ -203,8 +204,8 @@ public sealed class OpenWithDialogTests
         var saved = ui.Shell.Router.OverrideFor("txt");
         Assert.NotNull(saved);
         Assert.Equal(OpenerKind.External, saved!.Kind);
-        Assert.Equal(@"C:\notepad.exe", saved.Exe);
-        Assert.Null(ui.Shell.Router.FileOverrideFor(@"C:\notes.txt"));
+        Assert.Equal(TestPaths.Native(@"C:\notepad.exe"), saved.Exe);
+        Assert.Null(ui.Shell.Router.FileOverrideFor(TestPaths.Native(@"C:\notes.txt")));
     }
 
     [Fact]
@@ -214,7 +215,7 @@ public sealed class OpenWithDialogTests
         using var _ui = ui;
         var hosted = ui.Spawn("Editor")!;
 
-        OpenWithDialog.Push(hosted.App, ui.Shell, @"C:\notes.txt", isDirectory: false);
+        OpenWithDialog.Push(hosted.App, ui.Shell, TestPaths.Native(@"C:\notes.txt"), isDirectory: false);
         ui.Press("down"); // Notepad
         ui.Press("tab");
         ui.Expect("Always use for this file check box not checked");
@@ -222,17 +223,17 @@ public sealed class OpenWithDialogTests
         ui.Press("shift+tab");
         ui.Press("enter");
 
-        var saved = ui.Shell.Router.FileOverrideFor(@"C:\notes.txt");
+        var saved = ui.Shell.Router.FileOverrideFor(TestPaths.Native(@"C:\notes.txt"));
         Assert.Equal(OpenerKind.External, saved!.Kind);
-        Assert.Equal(@"C:\notepad.exe", saved.Exe);
+        Assert.Equal(TestPaths.Native(@"C:\notepad.exe"), saved.Exe);
         Assert.Null(ui.Shell.Router.OverrideFor("txt"));
 
         // This file goes to Notepad; another txt still takes the ladder.
         opener.Calls.Clear();
-        ui.Shell.OpenPath(@"C:\NOTES.TXT", isDirectory: false);
-        Assert.Equal(new[] { @"exe:C:\notepad.exe:C:\NOTES.TXT" }, opener.Calls);
+        ui.Shell.OpenPath(TestPaths.Native(@"C:\NOTES.TXT"), isDirectory: false);
+        Assert.Equal(new[] { TestPaths.Native(@"exe:C:\notepad.exe:C:\NOTES.TXT") }, opener.Calls);
         Assert.Equal(new OpenRoute.Internal("Editor"),
-            ui.Shell.Router.Resolve(@"C:\other.txt", isDirectory: false));
+            ui.Shell.Router.Resolve(TestPaths.Native(@"C:\other.txt"), isDirectory: false));
     }
 
     private static readonly ProgramDefinition AnyFileEditor = new()
@@ -260,7 +261,7 @@ public sealed class OpenWithDialogTests
         var hosted = ui.Spawn("Editor")!;
         ui.Drain();
 
-        OpenWithDialog.Push(hosted.App, ui.Shell, @"C:\song.mp3", isDirectory: false);
+        OpenWithDialog.Push(hosted.App, ui.Shell, TestPaths.Native(@"C:\song.mp3"), isDirectory: false);
         ui.Expect("list Media Player, internal 1 of 5");
         ui.Press("down");
         ui.Press("down");
@@ -275,7 +276,7 @@ public sealed class OpenWithDialogTests
         var hosted = ui.Spawn("Editor")!;
         ui.Drain();
 
-        OpenWithDialog.Push(hosted.App, ui.Shell, @"C:\notes.txt", isDirectory: false);
+        OpenWithDialog.Push(hosted.App, ui.Shell, TestPaths.Native(@"C:\notes.txt"), isDirectory: false);
         ui.Expect("list Editor, internal 1 of 4");
     }
 
@@ -287,10 +288,10 @@ public sealed class OpenWithDialogTests
         var hosted = ui.Spawn("Editor")!;
         ui.Drain();
 
-        OpenWithDialog.Push(hosted.App, ui.Shell, @"C:\src\Makefile", isDirectory: false);
+        OpenWithDialog.Push(hosted.App, ui.Shell, TestPaths.Native(@"C:\src\Makefile"), isDirectory: false);
         ui.Expect("list Editor, internal 1 of 2");
         // Enter alone still finds nobody: the fallback is never routed.
-        Assert.Null(ui.Shell.Router.Resolve(@"C:\src\Makefile", isDirectory: false));
+        Assert.Null(ui.Shell.Router.Resolve(TestPaths.Native(@"C:\src\Makefile"), isDirectory: false));
     }
 
     [Fact]
@@ -306,7 +307,7 @@ public sealed class OpenWithDialogTests
         using var ui = new ShellTestUi(opener, Editor, explorer);
         var hosted = ui.Spawn("Editor")!;
 
-        OpenWithDialog.Push(hosted.App, ui.Shell, @"C:\Users", isDirectory: true);
+        OpenWithDialog.Push(hosted.App, ui.Shell, TestPaths.Native(@"C:\Users"), isDirectory: true);
         ui.Input(InputKind.SpeakFocus);
         ui.Expect("list Explorer, internal 1 of 1");
     }
@@ -331,7 +332,7 @@ public sealed class OpenWithDialogTests
         using var ui = new ShellTestUi(new HandlerOpener(), Editor, RemoteExplorer, LocalTerminal);
         var hosted = ui.Spawn("Editor")!;
 
-        OpenWithDialog.Push(hosted.App, ui.Shell, @"C:\src", isDirectory: true);
+        OpenWithDialog.Push(hosted.App, ui.Shell, TestPaths.Native(@"C:\src"), isDirectory: true);
         ui.Press("down");
         ui.Expect("Terminal, internal 2 of 2");
         ui.Press("tab");
@@ -340,11 +341,11 @@ public sealed class OpenWithDialogTests
         ui.Press("shift+tab");
         ui.Press("enter");
 
-        Assert.Equal("Terminal", ui.Shell.Router.FolderOverrideFor(@"C:\src")!.Program);
+        Assert.Equal("Terminal", ui.Shell.Router.FolderOverrideFor(TestPaths.Native(@"C:\src"))!.Program);
         Assert.Equal(new OpenRoute.Internal("Terminal"),
-            ui.Shell.Router.Resolve(@"C:\SRC", isDirectory: true));
+            ui.Shell.Router.Resolve(TestPaths.Native(@"C:\SRC"), isDirectory: true));
         Assert.Equal(new OpenRoute.Internal("Explorer"),
-            ui.Shell.Router.Resolve(@"C:\other", isDirectory: true));
+            ui.Shell.Router.Resolve(TestPaths.Native(@"C:\other"), isDirectory: true));
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using Lightspeed.Testing;
 using Lightspeed.Core;
 using Srui;
 using Xunit;
@@ -113,11 +114,11 @@ public sealed class ShellTests
             capabilities: new Capability[] { new Capability.OpensFiles("txt") });
         using var ui = new ShellTestUi(definition);
 
-        ui.Shell.OpenPath(@"C:\notes.txt", isDirectory: false);
+        ui.Shell.OpenPath(TestPaths.Native(@"C:\notes.txt"), isDirectory: false);
 
-        Assert.Equal(@"C:\notes.txt", argument);
+        Assert.Equal(TestPaths.Native(@"C:\notes.txt"), argument);
         Assert.Single(ui.Shell.InstancesOf("Editor"));
-        Assert.Equal(@"C:\notes.txt", ui.Shell.Recency.RecentPaths[0].Path);
+        Assert.Equal(TestPaths.Native(@"C:\notes.txt"), ui.Shell.Recency.RecentPaths[0].Path);
     }
 
     [Fact]
@@ -127,9 +128,9 @@ public sealed class ShellTests
         string? offered = null;
         ui.Shell.OpenWithChooser = (path, _) => offered = path;
 
-        Assert.False(ui.Shell.OpenPath(@"C:\mystery.xyz", isDirectory: false));
+        Assert.False(ui.Shell.OpenPath(TestPaths.Native(@"C:\mystery.xyz"), isDirectory: false));
 
-        Assert.Equal(@"C:\mystery.xyz", offered);
+        Assert.Equal(TestPaths.Native(@"C:\mystery.xyz"), offered);
         Assert.Empty(ui.Shell.Recency.RecentPaths);
     }
 
@@ -140,7 +141,7 @@ public sealed class ShellTests
             capabilities: new Capability[] { new Capability.OpensFiles("txt") });
         using var ui = new ShellTestUi(definition);
 
-        ui.Shell.OpenPath(@"C:\notes.txt", isDirectory: false);
+        ui.Shell.OpenPath(TestPaths.Native(@"C:\notes.txt"), isDirectory: false);
 
         ui.Expect("Editor list list empty");
     }
@@ -150,20 +151,20 @@ public sealed class ShellTests
     {
         using var ui = new ShellTestUi(TestPrograms.Program("Editor"));
         ui.Shell.Router.SetOverride("pdf",
-            new SavedOpener { Kind = OpenerKind.External, Exe = @"C:\reader.exe" });
+            new SavedOpener { Kind = OpenerKind.External, Exe = TestPaths.Native(@"C:\reader.exe") });
 
-        ui.Shell.OpenPath(@"C:\doc.pdf", isDirectory: false);
+        ui.Shell.OpenPath(TestPaths.Native(@"C:\doc.pdf"), isDirectory: false);
 
-        Assert.Equal(new[] { @"exe:C:\reader.exe:C:\doc.pdf" }, ui.Opener.Calls);
+        Assert.Equal(new[] { TestPaths.Native(@"exe:C:\reader.exe:C:\doc.pdf") }, ui.Opener.Calls);
     }
 
     [Fact]
     public void OpenPathRunsExecutables()
     {
         using var ui = new ShellTestUi(TestPrograms.Program("Editor"));
-        ui.Shell.OpenPath(@"C:\tools\thing.exe", isDirectory: false);
+        ui.Shell.OpenPath(TestPaths.Native(@"C:\tools\thing.exe"), isDirectory: false);
 
-        Assert.Equal(new[] { @"default:C:\tools\thing.exe" }, ui.Opener.Calls);
+        Assert.Equal(new[] { TestPaths.Native(@"default:C:\tools\thing.exe") }, ui.Opener.Calls);
     }
 
     [Fact]
@@ -173,7 +174,7 @@ public sealed class ShellTests
         ui.Spawn("Editor");
 
         ui.Drain();
-        ui.Shell.OpenPath(@"C:\data.xyz", isDirectory: false);
+        ui.Shell.OpenPath(TestPaths.Native(@"C:\data.xyz"), isDirectory: false);
 
         ui.Expect("No program can open data.xyz");
         Assert.Empty(ui.Opener.Calls);
@@ -358,7 +359,7 @@ public sealed class ShellTests
             {
                 var shell = new Shell(host, new[] { TestPrograms.Program("Editor") },
                     new SettingsService(new SettingsStore(dir)), new FakeOpener());
-                shell.Recency.Touch(@"C:\a.txt", false);
+                shell.Recency.Touch(TestPaths.Native(@"C:\a.txt"), false);
                 shell.Router.SetOverride("txt",
                     new SavedOpener { Kind = OpenerKind.Executable });
                 shell.SaveState();
@@ -367,7 +368,7 @@ public sealed class ShellTests
             using var freshHost = MultiAppHost.Headless();
             var fresh = new Shell(freshHost, new[] { TestPrograms.Program("Editor") },
                 new SettingsService(new SettingsStore(dir)), new FakeOpener());
-            Assert.Equal(@"C:\a.txt", fresh.Recency.RecentPaths[0].Path);
+            Assert.Equal(TestPaths.Native(@"C:\a.txt"), fresh.Recency.RecentPaths[0].Path);
             Assert.Equal(OpenerKind.Executable, fresh.Router.OverrideFor("txt")!.Kind);
         }
         finally

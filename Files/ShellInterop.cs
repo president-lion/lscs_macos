@@ -304,7 +304,8 @@ public sealed partial class WindowsFileOpener : IFileOpener
     }
 }
 
-/// <summary>Deletion through the shell: to the recycle bin by default.
+/// <summary>Deletion through the shell: to the recycle bin by default
+/// (on macOS, the Trash).
 /// SHFileOperationW rather than IFileOperation - a flat import, no COM
 /// object model, same bin.</summary>
 public static partial class ShellFileOps
@@ -317,6 +318,8 @@ public static partial class ShellFileOps
     {
         if (paths.Count == 0)
             return true;
+        if (OperatingSystem.IsMacOS())
+            return paths.All(MacInterop.MoveToTrash);
         // pFrom is a double-null-terminated list.
         var joined = string.Join('\0', paths) + "\0\0";
         fixed (char* from = joined)
@@ -362,6 +365,8 @@ public static partial class ShellFileOps
         extension = extension.TrimStart('.');
         if (extension.Length == 0)
             return null;
+        if (OperatingSystem.IsMacOS())
+            return MacInterop.DescribeExtension(extension);
         var buffer = stackalloc char[260];
         uint length = 260;
         fixed (char* assoc = "." + extension)

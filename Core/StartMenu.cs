@@ -10,7 +10,7 @@ public sealed record StartMenuEntry(string Name, string AppId)
 {
     private static readonly string[] ProgramExtensions =
     {
-        ".exe", ".com", ".bat", ".cmd", ".msc", ".cpl",
+        ".exe", ".com", ".bat", ".cmd", ".msc", ".cpl", ".app",
     };
 
     private static readonly string[] LinkSchemes = { "http", "https", "ms-windows-store" };

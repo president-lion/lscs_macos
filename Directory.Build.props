@@ -9,4 +9,14 @@
     <DebugType>embedded</DebugType>
   </PropertyGroup>
 
+  <!-- The runtime the shell and its programs are built for: the build
+       machine's own, since SRUI's native binaries are staged per
+       platform (win-x64 on Windows; universal dylibs on macOS, which
+       either Mac runtime loads). -->
+  <PropertyGroup>
+    <LightspeedRid Condition="'$(LightspeedRid)' == '' and $([MSBuild]::IsOSPlatform('OSX')) and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">osx-arm64</LightspeedRid>
+    <LightspeedRid Condition="'$(LightspeedRid)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">osx-x64</LightspeedRid>
+    <LightspeedRid Condition="'$(LightspeedRid)' == ''">win-x64</LightspeedRid>
+  </PropertyGroup>
+
 </Project>

@@ -1,3 +1,4 @@
+using Lightspeed.Testing;
 using Lightspeed.Core;
 using Lightspeed.Home;
 using Srui;
@@ -64,7 +65,7 @@ public sealed class HomeProgramTests
     public void ABlankHubHasNothingToArrowThrough()
     {
         using var ui = HomeWith(TestPrograms.Program("Editor"));
-        ui.Shell.Recency.Touch(@"C:\notes.txt", false);
+        ui.Shell.Recency.Touch(TestPaths.Native(@"C:\notes.txt"), false);
         ui.Spawn("Home");
 
         Assert.True(ui.Press("down"));
@@ -174,8 +175,8 @@ public sealed class HomeProgramTests
     {
         using var ui = HomeWith(TestPrograms.Program("Editor"));
         ui.Shell.Learned.Learn("gone", new SearchResult(
-            SearchKeys.ForPath(@"C:\definitely\not\here-" + Guid.NewGuid() + ".txt"),
-            "here.txt", "recent file", 1, new SearchAction.OpenPath(@"C:\x")));
+            SearchKeys.ForPath(TestPaths.Native(@"C:\definitely\not\here-") + Guid.NewGuid() + ".txt"),
+            "here.txt", "recent file", 1, new SearchAction.OpenPath(TestPaths.Native(@"C:\x"))));
         ui.Spawn("Home");
 
         ui.Type("gone");
@@ -191,7 +192,7 @@ public sealed class HomeProgramTests
         using var ui = HomeWith(TestPrograms.Program("Editor"));
         string? chosen = null;
         ui.Shell.OpenWithChooser = (path, _) => chosen = path;
-        ui.Shell.Recency.Touch(@"C:\notes.txt", false);
+        ui.Shell.Recency.Touch(TestPaths.Native(@"C:\notes.txt"), false);
         ui.Spawn("Home");
 
         // "notes" puts the recent file under the cursor.
@@ -199,7 +200,7 @@ public sealed class HomeProgramTests
         ui.Expect("notes.txt, recent file 1 of 1");
 
         Assert.True(ui.Press("shift+enter"));
-        Assert.Equal(@"C:\notes.txt", chosen);
+        Assert.Equal(TestPaths.Native(@"C:\notes.txt"), chosen);
     }
 
     [Fact]
@@ -229,7 +230,7 @@ public sealed class HomeProgramTests
         // The chooser resolved to an in-shell program, as if the user
         // picked it from the dialog.
         ui.Shell.OpenWithChooser = (_, _) => ui.Shell.Spawn("Editor");
-        ui.Shell.Recency.Touch(@"C:\notes.txt", false);
+        ui.Shell.Recency.Touch(TestPaths.Native(@"C:\notes.txt"), false);
         var home = ui.Spawn("Home")!;
 
         ui.Type("notes");
@@ -247,7 +248,7 @@ public sealed class HomeProgramTests
         using var ui = HomeWith(TestPrograms.Program("Editor"));
         // The chooser opened and was dismissed: nothing takes focus.
         ui.Shell.OpenWithChooser = (_, _) => { };
-        ui.Shell.Recency.Touch(@"C:\notes.txt", false);
+        ui.Shell.Recency.Touch(TestPaths.Native(@"C:\notes.txt"), false);
         ui.Spawn("Home");
 
         ui.Type("notes");
@@ -261,7 +262,7 @@ public sealed class HomeProgramTests
     public void WindowFocusLossClearsTheHubSilently()
     {
         using var ui = HomeWith(TestPrograms.Program("Editor"));
-        ui.Shell.Recency.Touch(@"C:\notes.txt", false);
+        ui.Shell.Recency.Touch(TestPaths.Native(@"C:\notes.txt"), false);
         var home = ui.Spawn("Home")!;
         ui.Type("notes");
         // FocusLost is raised directly, so the batch is opened by hand.
@@ -300,12 +301,12 @@ public sealed class HomeProgramTests
     public void EnterOnAnExternalFileBlanksTheHubWithoutFocusLoss()
     {
         using var ui = HomeWith(TestPrograms.Program("Editor"));
-        ui.Shell.Recency.Touch(@"C:\tool.exe", false);
+        ui.Shell.Recency.Touch(TestPaths.Native(@"C:\tool.exe"), false);
         ui.Spawn("Home");
 
         ui.Type("tool");
         Assert.True(ui.Press("enter"));
-        Assert.Contains(@"default:C:\tool.exe", ui.Opener.Calls);
+        Assert.Contains(TestPaths.Native(@"default:C:\tool.exe"), ui.Opener.Calls);
 
         ui.Input(InputKind.SpeakFocus);
         ui.Expect("Search list blank alt s");
@@ -316,7 +317,7 @@ public sealed class HomeProgramTests
     {
         using var ui = HomeWith(TestPrograms.Program("Editor"));
         ui.Opener.Succeeds = false;
-        ui.Shell.Recency.Touch(@"C:\tool.exe", false);
+        ui.Shell.Recency.Touch(TestPaths.Native(@"C:\tool.exe"), false);
         ui.Spawn("Home");
 
         ui.Type("tool");
@@ -445,7 +446,7 @@ public sealed class HomeProgramTests
                 query => new[]
                 {
                     new SearchResult("path:c:\\zz-streamed.txt", "zz-streamed.txt", "file", 5,
-                        new SearchAction.OpenPath(@"C:\zz-streamed.txt")),
+                        new SearchAction.OpenPath(TestPaths.Native(@"C:\zz-streamed.txt"))),
                 },
             },
         };
@@ -476,12 +477,12 @@ public sealed class HomeProgramTests
                 _ => new[]
                 {
                     new SearchResult("path:c:\\zz-first.txt", "zz-first.txt", "file", 9,
-                        new SearchAction.OpenPath(@"C:\zz-first.txt")),
+                        new SearchAction.OpenPath(TestPaths.Native(@"C:\zz-first.txt"))),
                 },
                 _ => new[]
                 {
                     new SearchResult("path:c:\\zz-second.txt", "zz-second.txt", "file", 5,
-                        new SearchAction.OpenPath(@"C:\zz-second.txt")),
+                        new SearchAction.OpenPath(TestPaths.Native(@"C:\zz-second.txt"))),
                 },
             },
         };

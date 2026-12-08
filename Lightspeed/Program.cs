@@ -112,7 +112,8 @@ try
     ProgramPackage.Sweep(
         services.ProgramsRoot, loader.DirectoriesToKeep(services.ProgramsRoot, loaded));
 
-    var shell = new Shell(host, definitions, settings, new WindowsFileOpener(), drives: drives);
+    var shell = new Shell(host, definitions, settings,
+        OperatingSystem.IsMacOS() ? new MacFileOpener() : new WindowsFileOpener(), drives: drives);
     // Sentence embeddings for any program that ranks by meaning: one
     // runtime and one copy of each model for the process.
     using var embeddings = new OnnxEmbeddingService(Profile.User.Models, settings);

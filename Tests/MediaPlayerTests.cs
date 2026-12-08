@@ -1,3 +1,4 @@
+using Lightspeed.Testing;
 using Lightspeed.Core;
 using Lightspeed.Files;
 using Lightspeed.MediaPlayer;
@@ -711,9 +712,9 @@ public sealed class MediaPlayerTests : IDisposable
     [Fact]
     public void NewFxKindsMapToSoundEffects()
     {
-        var reverb = new FxDef { Kind = FxKind.Reverb, IrPath = @"C:\irs\hall.wav", Wet = 0.5 };
+        var reverb = new FxDef { Kind = FxKind.Reverb, IrPath = TestPaths.Native(@"C:\irs\hall.wav"), Wet = 0.5 };
         var soundReverb = Assert.IsType<SoundEffect.Reverb>(reverb.ToSoundEffect());
-        Assert.Equal(@"C:\irs\hall.wav", soundReverb.IrPath);
+        Assert.Equal(TestPaths.Native(@"C:\irs\hall.wav"), soundReverb.IrPath);
         Assert.Equal(0.5, soundReverb.Wet);
         Assert.Equal("Reverb: hall, wet 0.5, decay 1", reverb.Summary);
         Assert.Equal(
@@ -737,11 +738,11 @@ public sealed class MediaPlayerTests : IDisposable
         ui.Spawn(MediaPlayerProgram.ProgramName, argument: Root);
 
         Player.AddEffect();
-        Player.SetFxAt(0, new FxDef { Kind = FxKind.Reverb, IrPath = @"C:\irs\hall.wav" });
+        Player.SetFxAt(0, new FxDef { Kind = FxKind.Reverb, IrPath = TestPaths.Native(@"C:\irs\hall.wav") });
 
         var applied = Assert.IsType<SoundEffect.Reverb>(
             Assert.Single(Audio!.Chains.Last()));
-        Assert.Equal(@"C:\irs\hall.wav", applied.IrPath);
+        Assert.Equal(TestPaths.Native(@"C:\irs\hall.wav"), applied.IrPath);
     }
 
     [Fact]

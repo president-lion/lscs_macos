@@ -87,7 +87,8 @@ public sealed class SingleInstance : IDisposable
             // Windows lets a window come forward on its own only for
             // the process the user just started - this one. Passing
             // that on is what lets the running instance raise itself.
-            AllowSetForegroundWindow(AnyProcess);
+            if (OperatingSystem.IsWindows())
+                AllowSetForegroundWindow(AnyProcess);
             using var writer = new StreamWriter(client, new UTF8Encoding(false));
             foreach (var argument in arguments)
                 if (!argument.Contains('\n') && !argument.Contains('\r'))
@@ -107,11 +108,21 @@ public sealed class SingleInstance : IDisposable
         _launches.TryDequeue(out var launch) ? launch : null;
 
     /// <summary>Pipes are named machine-wide, so the name carries the
-    /// user and the session; the pipe itself admits only the user.</summary>
+    /// user and the session; the pipe itself admits only the user. On
+    /// macOS a pipe is a Unix domain socket, whose path may be no longer
+    /// than 104 bytes, and .NET would put it in the user's temporary
+    /// folder, itself about fifty: there the name is a short hash of the
+    /// same parts, as a path in that folder, which is the user's
+    /// own.</summary>
     private static string PipeName(string name)
     {
         using var process = Process.GetCurrentProcess();
-        return $"{name}.{Environment.UserName}.{process.SessionId}";
+        var full = $"{name}.{Environment.UserName}.{process.SessionId}";
+        if (OperatingSystem.IsWindows())
+            return full;
+        var hash = Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(full)), 0, 8);
+        return Path.Combine(Path.GetTempPath(), $"lightspeed-{hash}");
     }
 
     private void Serve()

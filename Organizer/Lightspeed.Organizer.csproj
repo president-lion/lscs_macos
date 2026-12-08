@@ -5,8 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <!-- SQLite brings a native library for every platform; Lightspeed
-         runs on one, so only its copy travels. -->
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+         runs on one, so only its copy travels (Directory.Build.props). -->
+    <RuntimeIdentifier>$(LightspeedRid)</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
   </PropertyGroup>
 
