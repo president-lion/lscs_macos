@@ -42,7 +42,13 @@ namespace Lightspeed.Core;
 /// dispatch - is raised on <see cref="RawInput"/> instead of acted on,
 /// for a program driving something that reads keys rather than lines.
 /// The output keeps its review keys and focus navigation in every mode
-/// and hands over only what it forwards.</summary>
+/// and hands over only what it forwards.
+///
+/// Under the Mac keyboard convention the program's control letters are
+/// the Control key's, as in Terminal.app: Control plus a letter (Win in
+/// a combo there) is raised in <see cref="ControlMode"/>, and Command
+/// plus a letter stays the editor's - Command+C copies, Command+V
+/// pastes - with no shifted letters needed.</summary>
 public sealed class ConsolePane : Srui.Group
 {
     /// <summary>The role of the group, spoken "console".</summary>
@@ -187,6 +193,11 @@ public sealed class ConsolePane : Srui.Group
                 Raise(input);
                 return true;
             case InputKind.RawKey when ControlMode && !fromOutput && IsControlLetter(input, out var control):
+                if (App.KeyboardConvention == KeyboardConvention.Mac)
+                {
+                    Raise(input);
+                    return true;
+                }
                 if (control.Shift && control.Key.IsChar(out var letter)
                     && letter is 'c' or 'x' or 'v' or 'a')
                 {
@@ -227,11 +238,17 @@ public sealed class ConsolePane : Srui.Group
 
     /// <summary>Ctrl (not Alt) plus a letter, arriving raw because the
     /// mapper had no meaning for it - the shifted ones, and any letter
-    /// outside the editing set.</summary>
-    private static bool IsControlLetter(in InputEvent input, out KeyCombo combo)
+    /// outside the editing set. Under the Mac convention, the Control
+    /// key (a combo's Win) plus a letter, without Command or Option.</summary>
+    private bool IsControlLetter(in InputEvent input, out KeyCombo combo)
     {
         combo = default;
-        if (input.Kind != InputKind.RawKey || KeyCombo.FromInput(input) is not { Ctrl: true, Alt: false } c)
+        if (input.Kind != InputKind.RawKey || KeyCombo.FromInput(input) is not { } c)
+            return false;
+        var control = App.KeyboardConvention == KeyboardConvention.Mac
+            ? c is { Win: true, Ctrl: false, Alt: false }
+            : c is { Ctrl: true, Alt: false };
+        if (!control)
             return false;
         combo = c;
         return c.Key.IsChar(out var letter) && char.IsAsciiLetter(letter);

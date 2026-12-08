@@ -77,9 +77,28 @@ public sealed class IndexSandbox : IDisposable
     public void Dispose()
     {
         _index?.Dispose();
-        if (Directory.Exists(Root))
-            Directory.Delete(Root, recursive: true);
-        if (Directory.Exists(Root + "-cache"))
-            Directory.Delete(Root + "-cache", recursive: true);
+        Remove(Root);
+        Remove(Root + "-cache");
+    }
+
+    /// <summary>Delete a folder, trying again for a moment while it is
+    /// still being written: a drive's cache can land a file after the
+    /// test is done with it, and on macOS the delete then finds the
+    /// folder not empty rather than waiting as Windows does.</summary>
+    private static void Remove(string folder)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+                return;
+            }
+            catch (IOException) when (attempt < 20)
+            {
+                Thread.Sleep(50);
+            }
+        }
     }
 }

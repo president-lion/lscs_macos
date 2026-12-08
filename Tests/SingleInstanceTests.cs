@@ -118,6 +118,9 @@ public sealed class SingleInstanceTests
     [Fact]
     public void ADriveRootSurvivesItsOwnQuoting()
     {
+        // Windows' command-line quoting of its drive roots.
+        if (!OperatingSystem.IsWindows())
+            return;
         // What "C:\" and "D:\music\" become on a command line: the
         // backslash escapes the closing quote.
         var made = LaunchArguments.Absolute(new[] { "C:\"", "D:\\music\"" });

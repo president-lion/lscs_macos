@@ -7,6 +7,10 @@ namespace Lightspeed.Tests;
 
 public sealed class TerminalTests
 {
+    /// <summary>What a test's shell is called: cmd.exe on Windows, the
+    /// user's own on macOS (zsh).</summary>
+    private static readonly string Shell = Path.GetFileName(TerminalSettings.DefaultShell);
+
     private sealed class FakeSession : IProcessSession
     {
         private readonly ConcurrentQueue<string> _chunks = new();
@@ -57,10 +61,12 @@ public sealed class TerminalTests
         return (ui, launcher);
     }
 
-    private static (ShellTestUi ui, FakeLauncher launcher, HostedApp hosted) StartHosted(string? argument = null)
+    private static (ShellTestUi ui, FakeLauncher launcher, HostedApp hosted) StartHosted(
+        string? argument = null, KeyboardConvention convention = KeyboardConvention.Windows)
     {
         var launcher = new FakeLauncher();
         var ui = new ShellTestUi(TerminalProgram.Create(launcher));
+        ui.Host.KeyboardConvention = convention;
         var hosted = ui.Spawn(TerminalProgram.ProgramName, argument)!;
         return (ui, launcher, hosted);
     }
@@ -78,7 +84,7 @@ public sealed class TerminalTests
     {
         var (ui, launcher) = Start();
         using var _ = ui;
-        ui.Expect("cmd.exe, Terminal", "console input blank");
+        ui.Expect($"{Shell}, Terminal", "console input blank");
         var started = launcher.Started.Single();
         Assert.Equal(TerminalSettings.DefaultShell, started.Shell);
         Assert.Equal(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), started.Folder);
@@ -338,10 +344,24 @@ public sealed class TerminalTests
         ui.Expect("vim screen");
         launcher.Last.Exit(1);
         ui.Wait(1);
-        ui.Expect("cmd.exe exited with code 1", "Release");
+        ui.Expect($"{Shell} exited with code 1", "Release");
         // The transcript is back, with the exit appended to it.
         ui.Press("tab");
-        ui.Expect("output cmd.exe exited with code 1");
+        ui.Expect($"output {Shell} exited with code 1");
+    }
+
+    /// <summary>On a Mac the terminal's Control key is Control (a
+    /// combo's Win), and Command is the editor's: Command+C copies.</summary>
+    [Fact]
+    public void OnAMacControlCIsTheInterruptAndCommandCIsNot()
+    {
+        var (ui, launcher, _) = StartHosted(convention: KeyboardConvention.Mac);
+        using var _ui = ui;
+        var session = launcher.Last;
+        ui.Press("win+c");
+        Assert.Equal(new[] { "\x03" }, session.Writes);
+        ui.Press("ctrl+c");
+        Assert.Equal(new[] { "\x03" }, session.Writes);
     }
 
     [Fact]
@@ -364,11 +384,11 @@ public sealed class TerminalTests
         launcher.Last.Emit("bye\r\n");
         launcher.Last.Exit(3);
         ui.Wait(1);
-        ui.Expect("bye", "cmd.exe exited with code 3");
+        ui.Expect("bye", $"{Shell} exited with code 3");
         Assert.True(launcher.Last.Disposed);
         ui.Type("dir");
         ui.Press("enter");
-        ui.Expect("cmd.exe is not running");
+        ui.Expect($"{Shell} is not running");
     }
 
     [Fact]
@@ -431,12 +451,12 @@ public sealed class TerminalTests
         ui.Expect("Lock");
         launcher.Last.Exit(0);
         ui.Wait(1);
-        ui.Expect("cmd.exe exited", "Release");
+        ui.Expect($"{Shell} exited", "Release");
         // The line editor is back: a submitted line is refused in words,
         // not swallowed by a dead console's lock.
         ui.Type("x");
         ui.Press("enter");
-        ui.Expect("cmd.exe is not running");
+        ui.Expect($"{Shell} is not running");
     }
 
     [Fact]
@@ -449,12 +469,41 @@ public sealed class TerminalTests
         ui.UntilHeard(u => u == "hi", "the shell's answer", timeoutMs: 20000);
     }
 
+    /// <summary>The macOS pseudo-terminal: the shell is the leader of
+    /// a session whose controlling terminal is ours - so /dev/tty opens,
+    /// as it does for a program asking for a password - and the Control
+    /// key, under the Mac convention, interrupts the running command
+    /// rather than the shell.</summary>
+    [Fact]
+    public void OnAMacTheShellOwnsItsTerminalAndControlCInterrupts()
+    {
+        if (!OperatingSystem.IsMacOS())
+            return;
+        using var ui = new ShellTestUi(TerminalProgram.Create());
+        ui.Host.KeyboardConvention = KeyboardConvention.Mac;
+        ui.Spawn(TerminalProgram.ProgramName);
+        ui.Type(": </dev/tty && echo owned");
+        ui.Press("enter");
+        ui.UntilHeard(u => u == "owned", "the terminal's owner", timeoutMs: 20000);
+
+        ui.Type("sleep 30");
+        ui.Press("enter");
+        // Interrupting before the command has started would interrupt
+        // the shell's reading of it instead.
+        ui.Until(() => System.Diagnostics.Process.GetProcessesByName("sleep").Length > 0,
+            "the command to start", timeoutMs: 10000);
+        ui.Press("win+c");
+        ui.Type("echo back");
+        ui.Press("enter");
+        ui.UntilHeard(u => u == "back", "the shell after the interrupt", timeoutMs: 10000);
+    }
+
     [Fact]
     public void TheConsoleTitleIsTheTaskName()
     {
         var (ui, launcher, hosted) = StartHosted();
         using var _ = ui;
-        Assert.Equal("cmd.exe, Terminal", hosted.Name);
+        Assert.Equal($"{Shell}, Terminal", hosted.Name);
 
         // A full-screen program names itself; the task switcher says
         // which one, and nothing is spoken for the change itself.
@@ -464,9 +513,12 @@ public sealed class TerminalTests
         Assert.Equal("foo.txt - VIM, Terminal", hosted.Name);
 
         // cmd's idle title is its own path: the file name is enough.
-        launcher.Last.Emit("\x1b]0;C:\\WINDOWS\\system32\\cmd.exe\x07");
+        // cmd's idle title is its full path; zsh's is the folder, so a
+        // path is what is sent either way.
+        launcher.Last.Emit("\x1b]0;" + (OperatingSystem.IsWindows()
+            ? "C:\\WINDOWS\\system32\\cmd.exe" : TerminalSettings.DefaultShell) + "\x07");
         ui.Wait(1);
-        Assert.Equal("cmd.exe, Terminal", hosted.Name);
+        Assert.Equal($"{Shell}, Terminal", hosted.Name);
 
         launcher.Last.Emit("\x1b]2;" + new string('x', 100) + "\x07");
         ui.Wait(1);
@@ -483,6 +535,6 @@ public sealed class TerminalTests
         Assert.Equal("rory@box: ~, Terminal", hosted.Name);
         launcher.Last.Exit(0);
         ui.Wait(1);
-        Assert.Equal("cmd.exe, Terminal", hosted.Name);
+        Assert.Equal($"{Shell}, Terminal", hosted.Name);
     }
 }

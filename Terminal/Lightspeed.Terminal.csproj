@@ -22,6 +22,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- The macOS pseudo-terminal passes pointers to posix_spawn. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LightspeedRoot Condition="'$(LightspeedRoot)' == ''">..\</LightspeedRoot>
   </PropertyGroup>
 

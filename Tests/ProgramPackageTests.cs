@@ -187,8 +187,11 @@ public sealed class ProgramPackageTests : IDisposable
         var services = Services();
         var loaded = new ProgramLoader(services).LoadAll(new[] { new ProgramRoot(_root) });
         Assert.Single(loaded);
-        // Locked: the assembly is mapped by the loaded context.
-        Assert.ThrowsAny<Exception>(() => File.Delete(Path.Combine(first, "Lightspeed.Wikipedia.dll")));
+        // Locked: the assembly is mapped by the loaded context. Windows
+        // refuses the delete; macOS would allow it, so it is not tried
+        // there, and what follows holds either way.
+        if (OperatingSystem.IsWindows())
+            Assert.ThrowsAny<Exception>(() => File.Delete(Path.Combine(first, "Lightspeed.Wikipedia.dll")));
 
         var second = ProgramPackage.Install(Rebuilt("rebuilt"), _root, TestSigning.Trust);
         var third = ProgramPackage.Install(Rebuilt("rebuilt-again"), _root, TestSigning.Trust);
@@ -227,6 +230,9 @@ public sealed class ProgramPackageTests : IDisposable
     [Fact]
     public void ASweptVersionWithAHeldFileLeavesTheLayoutWholeAndGoesWhenReleased()
     {
+        // A held file is Windows' case: macOS deletes a loaded library.
+        if (!OperatingSystem.IsWindows())
+            return;
         var first = ProgramPackage.Install(Pack("wick"), _root, TestSigning.Trust);
         var second = ProgramPackage.Install(Pack("wick-2", "2.0.0"), _root, TestSigning.Trust);
         // A native library loaded from the stale version, as a host loads a plugin.

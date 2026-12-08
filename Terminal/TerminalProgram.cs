@@ -63,7 +63,9 @@ public static class TerminalProgram
                 // it runs in a shell, its output read. A remote folder
                 // cannot be a working directory, so none is taken.
                 new Capability.OpensFolders(Priority: -1),
-                new Capability.OpensFiles("exe", "com", "bat", "cmd"),
+                OperatingSystem.IsMacOS()
+                    ? new Capability.OpensFiles("command", "sh", "zsh")
+                    : new Capability.OpensFiles("exe", "com", "bat", "cmd"),
                 new Capability.DeclaresSettings(shell =>
                 {
                     var s = shell.Settings.Get("terminal", TerminalJsonContext.Default.TerminalSettings);
@@ -78,7 +80,7 @@ public static class TerminalProgram
                                 return null;
                             })
                         {
-                            Keywords = new[] { "powershell", "cmd", "pwsh", "console" },
+                            Keywords = new[] { "powershell", "cmd", "pwsh", "console", "zsh", "bash" },
                         },
                     };
                 }),
@@ -202,9 +204,10 @@ public static class TerminalProgram
         }
 
         /// <summary>What the transcript calls the running program: the
-        /// shell as configured, or an executable's file name.</summary>
+        /// shell as configured, or an executable's file name; a shell
+        /// given as a path (macOS's /bin/zsh) is called by its name.</summary>
         private string ProgramLabel =>
-            _program == _settings.Shell ? _program : Path.GetFileName(_program);
+            _program == _settings.Shell && !_program.Contains('/') ? _program : Path.GetFileName(_program);
 
         private void OnSubmitted(string line)
         {
@@ -238,10 +241,17 @@ public static class TerminalProgram
                     : _screen.GenerateCharInput((char)input.Ch, XMods.None));
                 return;
             }
-            if (KeyCombo.FromInput(input) is not { } combo || combo.Win)
+            if (KeyCombo.FromInput(input) is not { } combo)
                 return;
-            RecordSent(Classify(combo));
-            var mods = (combo.Ctrl ? XMods.Control : XMods.None)
+            // A terminal's Control key: Ctrl on Windows; on a Mac the
+            // Control key itself (a combo's Win there), Command being
+            // the editor's and the system's, never the program's.
+            var mac = _context.Hosted.App.KeyboardConvention == KeyboardConvention.Mac;
+            if (mac ? combo.Ctrl : combo.Win)
+                return;
+            var controlHeld = mac ? combo.Win : combo.Ctrl;
+            RecordSent(Classify(combo, controlHeld));
+            var mods = (controlHeld ? XMods.Control : XMods.None)
                 | (combo.Alt ? XMods.Alt : XMods.None)
                 | (combo.Shift ? XMods.Shift : XMods.None);
             string encoded;
@@ -288,20 +298,20 @@ public static class TerminalProgram
             _sent.Add((kind, App.Now));
         }
 
-        private static SentKey Classify(KeyCombo combo)
+        private static SentKey Classify(KeyCombo combo, bool control)
         {
             var key = combo.Key;
             if (key == Key.Up || key == Key.Down || key == Key.PageUp || key == Key.PageDown)
-                return combo.Ctrl || combo.Alt ? SentKey.Other : SentKey.Vertical;
+                return control || combo.Alt ? SentKey.Other : SentKey.Vertical;
             if (key == Key.Left || key == Key.Right)
                 return combo.Alt ? SentKey.Other
-                    : combo.Ctrl ? SentKey.WordHorizontal : SentKey.Horizontal;
+                    : control ? SentKey.WordHorizontal : SentKey.Horizontal;
             if (key == Key.Home || key == Key.End)
-                return combo.Ctrl || combo.Alt ? SentKey.Other : SentKey.Horizontal;
+                return control || combo.Alt ? SentKey.Other : SentKey.Horizontal;
             if (key == Key.Backspace || key == Key.Delete || key == Key.Space)
-                return combo.Ctrl || combo.Alt ? SentKey.Other : SentKey.Typed;
+                return control || combo.Alt ? SentKey.Other : SentKey.Typed;
             if (key.IsChar(out _))
-                return combo.Ctrl || combo.Alt ? SentKey.Other : SentKey.Typed;
+                return control || combo.Alt ? SentKey.Other : SentKey.Typed;
             return SentKey.Other;
         }
 
@@ -771,8 +781,11 @@ public sealed class TerminalSettings
     /// <summary>cmd: over a console it starts in tens of milliseconds
     /// where PowerShell takes a second, and prints no banner. PowerShell
     /// is a field away; its interactive niceties (PSReadLine) are off
-    /// under a screen reader anyway.</summary>
-    public const string DefaultShell = "cmd.exe";
+    /// under a screen reader anyway. On macOS, the user's own login
+    /// shell, as Terminal.app runs - zsh unless they chose another.</summary>
+    public static readonly string DefaultShell = OperatingSystem.IsWindows()
+        ? "cmd.exe"
+        : Environment.GetEnvironmentVariable("SHELL") is { Length: > 0 } own ? own : "/bin/zsh";
 
     public string Shell { get; set; } = DefaultShell;
 }

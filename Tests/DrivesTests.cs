@@ -45,6 +45,9 @@ public sealed class DrivesTests : IDisposable
     [Fact]
     public void ParentIsNullAtARootOnEitherKindOfDrive()
     {
+        // Drive letters are Windows' (MacPathsAreLocalUnderOneRoot).
+        if (!OperatingSystem.IsWindows())
+            return;
         Assert.Equal(@"C:\music", Drives.Parent(@"C:\music\a.mp3"));
         Assert.Equal(@"C:\", Drives.Parent(@"C:\music"));
         Assert.Null(Drives.Parent(@"C:\"));
@@ -57,6 +60,9 @@ public sealed class DrivesTests : IDisposable
     [Fact]
     public void NormalizeKeepsARootsSeparatorAndDisplayNameSpeaksADriveByName()
     {
+        // Drive letters are Windows' (MacPathsAreLocalUnderOneRoot).
+        if (!OperatingSystem.IsWindows())
+            return;
         Assert.Equal(@"C:\", Drives.Normalize(@"C:\"));
         Assert.Equal(@"C:\music", Drives.Normalize(@"C:\music\"));
         Assert.Equal("nas:/", Drives.Normalize("nas:/"));
@@ -358,5 +364,25 @@ public sealed class DrivesTests : IDisposable
         ui.Press("ctrl+s");
         ui.Expect("Saved readme.txt");
         Assert.Equal("hello!", System.Text.Encoding.UTF8.GetString(_remote.Contents("readme.txt")!));
+    }
+
+    [Fact]
+    public void MacPathsAreLocalUnderOneRoot()
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+        Assert.Null(Drives.DriveName("/Users/me/a.mp3"));
+        Assert.True(Drives.IsLocal("/Users/me/a.mp3"));
+        Assert.Null(Drives.DriveName("/Users/me/a:b.mp3"));
+        Assert.Equal("/", Drives.Root("/Users/me/a.mp3"));
+        Assert.Equal("/Users/me", Drives.Parent("/Users/me/a.mp3"));
+        Assert.Equal("/", Drives.Parent("/Users"));
+        Assert.Null(Drives.Parent("/"));
+        Assert.Equal("/", Drives.Normalize("/"));
+        Assert.Equal("/Users/me", Drives.Normalize("/Users/me/"));
+        Assert.Equal("me", Drives.DisplayName("/Users/me/"));
+        Assert.Equal("/Users/me/a.mp3", Drives.Combine("/Users/me", "a.mp3"));
+        Assert.False(Drives.SameDrive("/Users/me", "nas:/b"));
+        Assert.Equal("nas:/music", Drives.Parent("nas:/music/a.mp3"));
     }
 }

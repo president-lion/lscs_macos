@@ -3,7 +3,8 @@ using System.Text;
 
 namespace Lightspeed.Terminal;
 
-/// <summary>A shell behind a Windows pseudo-console. The
+/// <summary>A shell behind a Windows pseudo-console, or on macOS a
+/// pseudo-terminal (<see cref="UnixPseudoConsole"/>). The
 /// child sees a real console, so anything that checks for a TTY behaves
 /// - Python prompts, git and ssh ask for passwords, Ctrl+C interrupts
 /// the running command rather than killing the shell. What comes back is
@@ -12,7 +13,7 @@ namespace Lightspeed.Terminal;
 /// so a crash leaves no orphan and no job object is needed.</summary>
 public sealed class PtySession : IProcessSession
 {
-    private readonly PseudoConsole _pty;
+    private readonly IPseudoTerminal _pty;
     private readonly ConcurrentQueue<string> _chunks = new();
     private volatile bool _disposed;
 
@@ -21,14 +22,25 @@ public sealed class PtySession : IProcessSession
         var cwd = Directory.Exists(workingDirectory)
             ? workingDirectory
             : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        _pty = new PseudoConsole($"\"{shell}\"", cwd, cols, rows);
+        _pty = OperatingSystem.IsWindows()
+            ? new PseudoConsole($"\"{shell}\"", cwd, cols, rows)
+            : new UnixPseudoConsole(shell, LoginArguments(shell), cwd, cols, rows);
         new Thread(Pump) { IsBackground = true, Name = "Terminal pty reader" }.Start();
     }
+
+    /// <summary>A shell the user knows by name runs as a login shell,
+    /// as Terminal.app runs it, so their profile sets the PATH: a
+    /// program started from the Finder has only the system's.</summary>
+    private static string[] LoginArguments(string shell) =>
+        Path.GetFileName(shell) is "zsh" or "bash" or "sh" or "fish" or "ksh" or "tcsh"
+            ? new[] { "-l" }
+            : Array.Empty<string>();
 
     private void Pump()
     {
         // A decoder, not a StreamReader, so a UTF-8 sequence split across
-        // reads survives; the console emits UTF-8.
+        // reads survives; the console emits UTF-8. A pseudo-terminal
+        // whose shell has gone ends the read with an error, not an end.
         var decoder = Encoding.UTF8.GetDecoder();
         var bytes = new byte[4096];
         var chars = new char[8192];
@@ -57,6 +69,7 @@ public sealed class PtySession : IProcessSession
             return;
         try
         {
+            (_pty as UnixPseudoConsole)?.WaitUntilRelaying();
             var bytes = Encoding.UTF8.GetBytes(text);
             _pty.Input.Write(bytes, 0, bytes.Length);
             _pty.Input.Flush();
@@ -96,4 +109,15 @@ public sealed class PtySession : IProcessSession
         {
         }
     }
+}
+
+/// <summary>What <see cref="PtySession"/> needs of either platform's
+/// terminal.</summary>
+internal interface IPseudoTerminal : IDisposable
+{
+    Stream Output { get; }
+    Stream Input { get; }
+    bool HasExited { get; }
+    int ExitCode { get; }
+    void Kill();
 }

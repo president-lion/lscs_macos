@@ -18,7 +18,7 @@ namespace Lightspeed.Terminal;
 /// <summary>A process behind a Windows pseudo-console. <see cref="Output"/>
 /// is the VT stream it draws; <see cref="Input"/> is its keyboard. The
 /// console dies with its handle, so a crash of ours leaves no orphan.</summary>
-internal sealed class PseudoConsole : IDisposable
+internal sealed class PseudoConsole : IPseudoTerminal
 {
     private readonly SafePipeHandle _inputTheirs, _inputOurs, _outputTheirs, _outputOurs;
     private readonly SafePseudoConsoleHandle _console;
