@@ -55,9 +55,10 @@ public static class ExplorerProgram
             shell.Bindings)
         {
             EnterOnFolder = FolderActivation.Descend,
+            BundlesAreFiles = true,
         };
 
-        pane.FileActivated += path => shell.OpenPath(path, isDirectory: false);
+        pane.FileActivated += path => shell.OpenPath(path, isDirectory: Executables.IsAppBundle(path, isDirectory: true));
         pane.OpenWithRequested += path =>
             OpenWithDialog.Push(app, shell, path, shell.IsDirectory(path));
         pane.DirectoryChanged += directory =>

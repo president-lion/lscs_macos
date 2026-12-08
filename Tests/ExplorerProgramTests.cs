@@ -46,6 +46,22 @@ public sealed class ExplorerProgramTests : IDisposable
         Assert.Equal(_sandbox.Path("notes.txt"), ui.Shell.Recency.RecentPaths[0].Path);
     }
 
+    /// <summary>On a Mac, Enter on an application bundle runs it, as
+    /// the Finder does; Right still goes inside.</summary>
+    [Fact]
+    public void OnAMacEnterOnAnAppRunsIt()
+    {
+        if (!OperatingSystem.IsMacOS())
+            return;
+        _sandbox.Folder("Calculator.app");
+        var opener = new FakeOpener();
+        using var ui = new ShellTestUi(opener, ExplorerProgram.Create(_sandbox.Index));
+        ui.Spawn("Explorer", argument: Root);
+        // Calculator.app, docs, notes.txt.
+        ui.Press("enter");
+        Assert.Equal(new[] { $"default:{_sandbox.Path("Calculator.app")}" }, opener.Calls);
+    }
+
     [Fact]
     public void ARemoteFolderOpenedFromAnywhereIsWhereExplorerStarts()
     {

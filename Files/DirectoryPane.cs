@@ -104,6 +104,12 @@ public class DirectoryPane : ListBox<FileEntry>, ICommandOwner
     /// and Left always ascends, whichever is set.</summary>
     public FolderActivation EnterOnFolder { get; set; } = FolderActivation.Deliver;
 
+    /// <summary>Enter on a macOS application bundle (a folder named
+    /// .app) is a file's Enter: the Finder runs one rather than opening
+    /// it, and so does a host that turns this on. Right still enters
+    /// it, which is the Finder's Show Package Contents.</summary>
+    public bool BundlesAreFiles { get; set; }
+
     /// <summary>Keep the pane on local drives: the drive picker lists
     /// no remotes and offers no drive management. For a host whose
     /// answer goes to ordinary file APIs, where a remote path names
@@ -180,7 +186,8 @@ public class DirectoryPane : ListBox<FileEntry>, ICommandOwner
         {
             case InputKind.Activate when SelectedItem is { } entry:
                 var activated = FullPathOf(entry);
-                if (!entry.IsDirectory)
+                if (!entry.IsDirectory
+                    || (BundlesAreFiles && Executables.IsAppBundle(activated, isDirectory: true)))
                     Post(() => FileActivated?.Invoke(activated));
                 else if (EnterOnFolder == FolderActivation.Descend)
                     Descend(entry);
