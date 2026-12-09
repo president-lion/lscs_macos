@@ -339,6 +339,7 @@ public static class ProgramPackage
                 // the Programs page's "built" is read from it
                 // (BuildStamp). Not signed, and nothing trusts it.
                 File.SetLastWriteTimeUtc(destination, entry.LastWriteTime.UtcDateTime);
+                RestoreExecutable(entry, destination);
             }
             Directory.Move(staging, target);
         }
@@ -475,6 +476,29 @@ public static class ProgramPackage
                     file.Path);
         }
         File.Move(partial, outputPath, overwrite: true);
+    }
+
+    /// <summary>Off Windows, a file the packer found executable - a
+    /// command line a program carries, the binary in a plugin bundle -
+    /// is made executable again, as the zip's Unix mode bits say (the
+    /// packer's CreateEntryFromFile records them there). Only the
+    /// execute bits, and only where the file is readable: the bytes are
+    /// what is signed, and the mode adds nothing they don't.</summary>
+    private static void RestoreExecutable(ZipArchiveEntry entry, string destination)
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+        const int UserExecute = 0x40; // S_IXUSR, in the high 16 bits
+        if (((entry.ExternalAttributes >> 16) & UserExecute) == 0)
+            return;
+        var mode = File.GetUnixFileMode(destination);
+        if (mode.HasFlag(UnixFileMode.UserRead))
+            mode |= UnixFileMode.UserExecute;
+        if (mode.HasFlag(UnixFileMode.GroupRead))
+            mode |= UnixFileMode.GroupExecute;
+        if (mode.HasFlag(UnixFileMode.OtherRead))
+            mode |= UnixFileMode.OtherExecute;
+        File.SetUnixFileMode(destination, mode);
     }
 
     private static void WriteEntry(ZipArchive archive, string name, byte[] bytes)

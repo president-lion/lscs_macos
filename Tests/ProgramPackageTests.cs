@@ -71,6 +71,34 @@ public sealed class ProgramPackageTests : IDisposable
     }
 
     [Fact]
+    public void OffWindowsAnExecutableFileIsExecutableOnceInstalled()
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+        var staging = Path.Combine(_dir, "staging");
+        Directory.CreateDirectory(staging);
+        File.Copy(WikipediaAssembly, Path.Combine(staging, Path.GetFileName(WikipediaAssembly)));
+        var tool = Path.Combine(staging, "tool");
+        File.WriteAllText(tool, "#!/bin/sh\n");
+        File.SetUnixFileMode(tool, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+            | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        File.WriteAllText(Path.Combine(staging, "notes.txt"), "plain");
+        var package = Path.Combine(_dir, "tooled" + ProgramPackage.Extension);
+        ProgramPackage.Pack(staging, new ProgramManifest
+        {
+            Key = "wikipedia", Version = "1.0.0", Assembly = Path.GetFileName(WikipediaAssembly), Name = "Wick",
+            Publisher = "CalmComputers",
+        }, TestSigning.Key, package);
+
+        var directory = ProgramPackage.Install(package, _root, TestSigning.Trust);
+
+        var installed = File.GetUnixFileMode(Path.Combine(directory, "tool"));
+        Assert.True(installed.HasFlag(UnixFileMode.UserExecute));
+        Assert.True(installed.HasFlag(UnixFileMode.OtherExecute));
+        Assert.False(File.GetUnixFileMode(Path.Combine(directory, "notes.txt")).HasFlag(UnixFileMode.UserExecute));
+    }
+
+    [Fact]
     public void InstallExtractsIntoTheLayoutAndTheResultLoads()
     {
         var directory = ProgramPackage.Install(Pack("wick", "1.2.3"), _root, TestSigning.Trust);
