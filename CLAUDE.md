@@ -1874,6 +1874,14 @@ what a Windows build does.
   Shift+Command+Option (Control+Option is VoiceOver's), Quit is
   Command+Option+Q, Mark is Control+Space. The Terminal's control
   letters and the console pane's are the Control key's.
+- **The app.** `Tools/make-mac-app.sh --install` publishes Release and
+  wraps it as `/Applications/Lightspeed.app` (bundle id
+  `com.calmcomputers.lightspeed`, signed ad hoc as a whole): the
+  single-file binary and the five dylibs in `Contents/MacOS`, which the
+  script takes from the build output when a publish leaves one out, as
+  a rerun was seen to. The app runs what is in `~/.lightspeed/programs`;
+  as a Release shell it watches `artifacts/dev` only if "Install
+  programs from" says so (4.14).
 - **Startup errors** are an AppleScript alert. Settings leaves out the
   Windows menus and folder-handler entries.
 - **Tests** run on both. A test path is written the Windows way and

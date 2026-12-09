@@ -52,6 +52,7 @@ Everything above holds, with these differences:
 
 * SRUI's native libraries are built with `./native/build-native.sh` (Xcode's command line tools, cmake, ninja). The build picks `osx-arm64` or `osx-x64` for the machine it runs on.
 * `keygen` writes the private key to `~/Library/Application Support/CalmComputers/Lightspeed/signing/<name>.pem`, readable by you alone, rather than to key storage: macOS asks before any program but the one that made a Keychain item reads it, and a build cannot answer.
+* `Tools/make-mac-app.sh --install` builds Lightspeed.app and puts it in /Applications.
 * VoiceOver speaks. Keys follow the Mac: a binding written Ctrl+S is Command+S, and the Terminal's Control letters are the Control key. The system-wide keys are Shift+Command+Option rather than Windows+Alt, since Control+Option is VoiceOver's; Quit Lightspeed is Command+Option+Q.
 * The Terminal runs your login shell through `script(1)`, the Start menu search lists the Applications folders, and files open through Launch Services. The Windows menus and folder-handler settings are not offered.
 
